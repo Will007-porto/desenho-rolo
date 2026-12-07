@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Desenho de Rolo — Construtora Tripoloni Ltda.</title>
+<meta name="claude:search" content="Ferramenta para gerar o desenho técnico de um rolo de transportador a partir das medidas faladas ou digitadas. A pessoa informa face, diâmetro, eixos e ponta, escolhe mancal interno ou externo e baixa uma prancha A3 em PNG com cotas, carimbo e escala normalizada. Parece uma folha de desenho de engenharia sobre uma mesa cinza.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0B1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Desenho Rolo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+:root{
+  --bg:#E6EAF0; --surface:#FFFFFF; --surface-2:#F5F7FA;
+  --ink:#0B1220; --text:#0F172A; --text-muted:#4B5565;
+  --border:rgb(15 23 42 / .10); --border-strong:rgb(15 23 42 / .22);
+  --accent:#1D4ED8; --accent-hover:#1E40AF; --accent-soft:#DBE5FF; --accent-contrast:#fff;
+  --warn:#B45309; --warn-soft:#FEF3C7;
+  --radius:12px; --radius-sm:8px;
+  --space-1:4px; --space-2:8px; --space-3:16px; --space-4:24px; --space-5:32px; --space-6:48px;
+  --shadow:0 1px 2px rgb(11 18 32 / .06), 0 8px 24px rgb(11 18 32 / .08);
+  --shadow-sheet:0 2px 4px rgb(11 18 32 / .08), 0 24px 48px -12px rgb(11 18 32 / .28);
+}
+*{box-sizing:border-box}
+html{font-family:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh}
+::selection{background:var(--accent-soft)}
+
+/* ---------- barra superior ---------- */
+.appbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:var(--space-3);padding:10px var(--space-4);background:var(--ink);color:#E8EDF5}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{width:36px;height:36px;border-radius:8px;background:#1C2A44;display:grid;place-items:center;flex:none}
+.brand-mark svg{width:22px;height:22px}
+.brand h1{margin:0;font-size:1rem;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.brand small{display:block;font-size:.75rem;color:#9AA8BF;font-weight:400}
+.chip-escala{margin-left:auto;font:600 .75rem/1 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.06em;color:#C9D4E5;border:1px solid rgb(255 255 255 / .16);border-radius:999px;padding:8px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.appbar .acoes{display:none;gap:var(--space-2)}
+@media (min-width:1100px){.appbar .acoes{display:flex}}
+
+/* ---------- botões ---------- */
+button{font:inherit;cursor:pointer;border-radius:var(--radius-sm);min-height:48px;padding:0 18px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s ease-out,background-color .15s ease-out,border-color .15s ease-out}
+button:active{transform:scale(.98)}
+button svg{width:1.15em;height:1.15em;flex:none}
+.btn-primary{background:var(--accent);color:var(--accent-contrast);border:0}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-ghost-dark{background:transparent;color:#E8EDF5;border:1px solid rgb(255 255 255 / .2)}
+.btn-ghost-dark:hover{background:rgb(255 255 255 / .06)}
+.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border-strong)}
+.btn-secondary:hover{background:var(--surface-2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:1fr;gap:var(--space-4);padding:var(--space-4) var(--space-3) 120px;max-width:1680px;margin:0 auto}
+@media (min-width:1100px){.layout{grid-template-columns:420px 1fr;align-items:start;padding:var(--space-4)}}
+.painel{display:grid;gap:var(--space-3)}
+@media (min-width:1100px){.painel{position:sticky;top:80px;max-height:calc(100dvh - 104px);overflow:auto;padding-right:4px}}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-4);box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:10px;margin:0 0 var(--space-3)}
+.passo{width:24px;height:24px;border-radius:6px;background:var(--ink);color:#fff;font:700 .75rem/24px ui-monospace,Consolas,monospace;text-align:center;flex:none}
+.card-h h2{margin:0;font-size:.95rem;font-weight:650;letter-spacing:-.005em}
+
+/* voz */
+.btn-voz{width:100%;min-height:64px;background:var(--ink);color:#fff;border:0;border-radius:var(--radius-sm);font-size:1rem;justify-content:flex-start;padding:0 20px}
+.btn-voz:hover{background:#18233A}
+.btn-voz .dot{width:36px;height:36px;border-radius:50%;background:#22324F;display:grid;place-items:center}
+.btn-voz .dot svg{width:20px;height:20px}
+.btn-voz.on{background:#7F1D1D}
+.btn-voz.on .dot{background:#DC2626;animation:pulso 1.1s ease-in-out infinite}
+@keyframes pulso{50%{transform:scale(1.12)}}
+.btn-voz span.txt{display:grid;text-align:left;line-height:1.25}
+.btn-voz span.txt small{font-weight:400;color:#AEB9CC;font-size:.8rem}
+.ouvido{margin:var(--space-2) 0 0;min-height:1.4em;font-size:.9rem;color:var(--accent);font-style:italic}
+.digitar{display:flex;gap:var(--space-2);margin-top:var(--space-2)}
+.digitar input{flex:1;min-width:0}
+.ajuda{margin:var(--space-3) 0 0;padding:12px 14px;border-radius:var(--radius-sm);background:var(--surface-2);font-size:.85rem;line-height:1.5;color:var(--text-muted);text-wrap:pretty}
+.ajuda b{color:var(--text);font-weight:600}
+
+/* campos */
+.campos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-3) 12px}
+.campo{display:grid;gap:6px;min-width:0}
+.campo.full{grid-column:1/-1}
+.campo > label{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:600;color:var(--text)}
+.tag{width:22px;height:22px;border-radius:5px;border:1.5px solid var(--ink);font:700 .78rem/19px ui-monospace,Consolas,monospace;text-align:center;flex:none}
+.inp{position:relative}
+input,textarea{font:inherit;font-size:16px;width:100%;min-height:48px;padding:11px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:#fff;color:var(--text);font-variant-numeric:tabular-nums;transition:border-color .15s ease-out,background-color .4s ease-out}
+input:hover,textarea:hover{border-color:rgb(15 23 42 / .35)}
+input:focus,textarea:focus{border-color:var(--accent)}
+.inp input{padding-right:44px}
+.un{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.85rem;color:var(--text-muted);pointer-events:none}
+.inp.texto .un{display:none}
+.inp.texto input{padding-right:12px}
+input.flash{background:var(--accent-soft)}
+textarea{min-height:76px;resize:vertical;line-height:1.45}
+.aviso{display:none;margin-top:var(--space-3);gap:8px;align-items:flex-start;padding:10px 12px;border-radius:var(--radius-sm);background:var(--warn-soft);color:#7C2D12;font-size:.85rem;line-height:1.4}
+.aviso.show{display:flex}
+.aviso svg{width:18px;height:18px;flex:none;margin-top:1px;color:var(--warn)}
+
+/* mancal: controle segmentado */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:grid;gap:6px;padding:12px;border:1.5px solid var(--border-strong);border-radius:var(--radius-sm);cursor:pointer;min-height:48px;transition:border-color .15s ease-out,background-color .15s ease-out}
+.seg label:hover{background:var(--surface-2)}
+.seg svg{width:100%;height:40px;color:var(--text-muted)}
+.seg b{font-size:.9rem}
+.seg small{font-size:.78rem;color:var(--text-muted);line-height:1.35}
+.seg input:checked + label{border-color:var(--accent);background:var(--accent-soft)}
+.seg input:checked + label svg{color:var(--accent)}
+.seg input:focus-visible + label{outline:2px solid var(--accent);outline-offset:2px}
+
+/* mesa + folha */
+.mesa{border-radius:var(--radius);background-color:#D9DFE8;background-image:radial-gradient(rgb(11 18 32 / .12) 1px,transparent 1px);background-size:16px 16px;padding:clamp(12px,2vw,40px);min-width:0}
+.folha{background:#fff;box-shadow:var(--shadow-sheet);border-radius:2px}
+.folha svg{display:block;width:100%;height:auto}
+.legenda-mesa{display:flex;justify-content:space-between;gap:var(--space-3);margin-top:12px;font-size:.8rem;color:var(--text-muted);flex-wrap:wrap}
+
+/* destaque da cota em edição (só na tela, não vai para o PNG) */
+#prancha .hl .dl{stroke:var(--accent);stroke-width:2}
+#prancha .hl text{fill:var(--accent)}
+#prancha .hl .ex{stroke:var(--accent)}
+
+/* barra de ações no celular: zona do polegar */
+.barra-mobile{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--space-2);padding:12px var(--space-3) calc(12px + env(safe-area-inset-bottom));background:rgb(255 255 255 / .94);backdrop-filter:blur(8px);border-top:1px solid var(--border)}
+@media (min-width:1100px){.barra-mobile{display:none}}
+
+#toast{position:fixed;left:50%;bottom:96px;z-index:9;transform:translate(-50%,12px);opacity:0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-size:.9rem;font-weight:600;box-shadow:var(--shadow);transition:opacity .2s ease-out,transform .2s ease-out;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+@media (min-width:1100px){#toast{bottom:32px}}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#8FB0FF" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M2 12h4M18 12h4M9 6v12M12 6v12M15 6v12"/></svg>
+    </div>
+    <div><h1>Desenho de Rolo</h1><small>Construtora Tripoloni Ltda.</small></div>
+  </div>
+  <span class="chip-escala" id="chipEscala">A3 · ESC 1:10</span>
+  <div class="acoes">
+    <button type="button" class="btn-ghost-dark" data-acao="copiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copiar imagem</button>
+    <button type="button" class="btn-primary" data-acao="baixar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Baixar PNG</button>
+  </div>
+</header>
+
+<main class="layout">
+  <div class="painel">
+
+    <section class="card" aria-labelledby="h-voz">
+      <div class="card-h"><span class="passo">1</span><h2 id="h-voz">Ditar as medidas</h2></div>
+      <button type="button" class="btn-voz" id="mic">
+        <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10a7 7 0 0 1-14 0M12 17v5"/></svg></span>
+        <span class="txt" id="micTxt">Toque e fale<small>ex.: “A mil, diâmetro quatrocentos, H oitenta”</small></span>
+      </button>
+      <p class="ouvido" id="ouvido" aria-live="polite"></p>
+      <div class="digitar">
+        <input id="frase" aria-label="Digitar medidas de uma vez" placeholder="ou digite: A 1000 E 400 F 80 H 80" autocomplete="off">
+        <button type="button" class="btn-secondary" id="aplicarFrase">Aplicar</button>
+      </div>
+      <p class="ajuda">Diga a <b>letra</b> e o <b>número em mm</b>. Também valem <b>face</b>, <b>diâmetro</b>, <b>eixo mancal</b>, <b>eixo redutor</b>, <b>ponta</b> e <b>mancal interno/externo</b>.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-dim">
+      <div class="card-h"><span class="passo">2</span><h2 id="h-dim">Dimensões</h2></div>
+      <div class="campos">
+        <div class="campo"><label for="A"><span class="tag">A</span>Face</label><div class="inp"><input id="A" data-k="A" inputmode="decimal" value="1000"><span class="un">mm</span></div></div>
+        <div class="campo"><label for="E"><span class="tag">E</span>Diâmetro</label><div class="inp"><input id="E" data-k="E" inputmode="decimal" value="400"><span class="un">mm</span></div></div>
+        <div class="campo"><label for="H"><span class="tag">H</span>Eixo mancal</label><div class="inp"><input id="H" data-k="H" inputmode="decimal" value="80"><span class="un">mm</span></div></div>
+        <div class="campo"><label for="F"><span class="tag">F</span>Eixo redutor</label><div class="inp"><input id="F" data-k="F" inputmode="decimal" value="80"><span class="un">mm</span></div></div>
+        <div class="campo"><label for="B"><span class="tag">B</span>Eixo lado livre</label><div class="inp"><input id="B" data-k="B" value="Conforme projeto"><span class="un">mm</span></div></div>
+        <div class="campo"><label for="C"><span class="tag">C</span>Eixo lado acion.</label><div class="inp"><input id="C" data-k="C" value="Conforme projeto"><span class="un">mm</span></div></div>
+        <div class="campo full"><label for="D"><span class="tag">D</span>Ponta do eixo</label><div class="inp"><input id="D" data-k="D" value="Conforme redutor"><span class="un">mm</span></div></div>
+      </div>
+      <div class="aviso" id="aviso" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg><span id="avisoTxt"></span></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-mancal">
+      <div class="card-h"><span class="passo">3</span><h2 id="h-mancal">Mancal</h2></div>
+      <div class="seg" role="radiogroup" aria-labelledby="h-mancal">
+        <input type="radio" name="mancal" id="mExt" value="externo" checked>
+        <label for="mExt">
+          <svg viewBox="0 0 120 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="38" y="6" width="44" height="28"/><path d="M4 20h112" stroke-dasharray="8 3 2 3" stroke-width="1"/><rect x="10" y="15" width="28" height="10"/><rect x="82" y="15" width="28" height="10"/><path d="M16 9h12v22H16zM92 9h12v22H92z" stroke-dasharray="4 3"/></svg>
+          <b>Externo</b><small>Eixo gira, mancais tipo pedestal fora do tambor</small>
+        </label>
+        <input type="radio" name="mancal" id="mInt" value="interno">
+        <label for="mInt">
+          <svg viewBox="0 0 120 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="30" y="6" width="60" height="28"/><path d="M4 20h112" stroke-dasharray="8 3 2 3" stroke-width="1"/><rect x="14" y="15" width="16" height="10"/><rect x="90" y="15" width="16" height="10"/><path d="M34 12h10v16H34zM76 12h10v16H76zM30 15h60M30 25h60" stroke-dasharray="4 3"/></svg>
+          <b>Interno</b><small>Eixo fixo, rolamentos dentro das pontas do tambor</small>
+        </label>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-id">
+      <div class="card-h"><span class="passo">4</span><h2 id="h-id">Identificação</h2></div>
+      <div class="campos">
+        <div class="campo full"><label for="titulo">Título / modelo</label><input id="titulo" value='TC 36" (Acionamento Simples)'></div>
+        <div class="campo"><label for="numero">Desenho nº</label><input id="numero" value="TRP-ROL-001"></div>
+        <div class="campo"><label for="qtd">Quantidade (pç)</label><input id="qtd" inputmode="numeric" value="1"></div>
+        <div class="campo full"><label for="rev">Revestimento</label><input id="rev" value="Borracha Diamantada"></div>
+        <div class="campo full"><label for="autor">Desenhista</label><input id="autor" value="" placeholder="seu nome"></div>
+        <div class="campo full"><label for="obs">Observações</label><textarea id="obs" placeholder="ex.: chaveta 22x14 na ponta D; balanceamento estático"></textarea></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="mesa" aria-label="Folha do desenho">
+    <div class="folha" id="desenho"></div>
+    <div class="legenda-mesa"><span>Clique num campo e a cota correspondente acende em azul.</span><span id="infoEscala"></span></div>
+  </section>
+</main>
+
+<nav class="barra-mobile" aria-label="Exportar">
+  <button type="button" class="btn-primary" data-acao="baixar">Baixar PNG</button>
+  <button type="button" class="btn-secondary" data-acao="copiar">Copiar</button>
+  <button type="button" class="btn-secondary" data-acao="enviar">Enviar</button>
+</nav>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const CAMPOS = ['titulo','numero','A','E','H','F','B','C','D','qtd','rev','autor','obs'];
+const KEY = 'desenho-rolo-v2';
+let foco = null;
+
+try{
+  const s = JSON.parse(localStorage.getItem(KEY) || '{}');
+  CAMPOS.forEach(k => { if (s[k] != null) $(k).value = s[k]; });
+  if (s.mancal === 'interno') $('mInt').checked = true;
+}catch(e){}
+
+const num = v => { const t = String(v).trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : null; };
+const br = v => String(v).trim().replace('.', ',');
+const fmt = v => num(v) != null ? `${br(v)} mm` : (String(v).trim() || '—');
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const up = s => String(s).toLocaleUpperCase('pt-BR');
+const mancal = () => document.querySelector('input[name="mancal"]:checked').value;
+
+function quebra(txt, n){
+  const out = []; let l = '';
+  String(txt).split(/\s+/).forEach(w => { if ((l + ' ' + w).trim().length > n){ if (l) out.push(l); l = w; } else l = (l + ' ' + w).trim(); });
+  if (l) out.push(l);
+  return out;
+}
+
+// ===================== PRANCHA A3 (4 px = 1 mm) =====================
+function render(){
+  const v = Object.fromEntries(CAMPOS.map(k => [k, $(k).value]));
+  v.mancal = mancal();
+  try{ localStorage.setItem(KEY, JSON.stringify(v)); }catch(e){}
+
+  // sufixo "mm" só quando o campo é número
+  ['A','E','H','F','B','C','D'].forEach(k => $(k).parentElement.classList.toggle('texto', num(v[k]) == null && v[k].trim() !== ''));
+
+  const A = num(v.A) ?? 1000, E = num(v.E) ?? 400;
+  const H = num(v.H) ?? E * .2, F = num(v.F) ?? H * .8;
+  // cota em texto ("conforme projeto"): desenha um comprimento típico só para a figura ficar coerente
+  const B = num(v.B) ?? A * .26, C = num(v.C) ?? A * .26, D = num(v.D) ?? A * .14;
+  const total = B + A + C + D;
+
+  // escala normalizada: o desenho sai em escala real quando impresso em A3
+  const ESCALAS = [1, 2, 2.5, 5, 10, 15, 20, 25, 50, 100];
+  const den = ESCALAS.find(d => total * 4 / d <= 940 && Math.max(E, H, F) * 4 / d <= 360) ?? 200;
+  const s = 4 / den;
+  const escTxt = `1:${String(den).replace('.', ',')}`;
+  $('chipEscala').textContent = `A3 · ESC ${escTxt}`;
+  $('infoEscala').textContent = `Impresso em A3 sem ajuste de página, a régua bate: escala ${escTxt}.`;
+
+  // avisos de coerência
+  const av = [];
+  if (num(v.H) && num(v.E) && num(v.H) >= num(v.E)) av.push('Eixo mancal (H) está maior ou igual ao diâmetro do rolo (E).');
+  if (num(v.F) && num(v.H) && num(v.F) > num(v.H)) av.push('Ponta (F) maior que o eixo mancal (H): normalmente a ponta é igual ou menor.');
+  $('aviso').classList.toggle('show', av.length > 0); $('avisoTxt').textContent = av.join(' ');
+
+  const W = 1680, HS = 1188;
+  const cy = 440, cxV = 710;
+  const x0 = cxV - total * s / 2, x1 = x0 + B * s, x2 = x1 + A * s, x3 = x2 + C * s, x4 = x3 + D * s;
+  const rE = E * s / 2, rH = H * s / 2, rF = F * s / 2;
+  const top = cy - rE, bot = cy + rE;
+
+  const lab = (k, val, dia) => num(val) != null ? `${dia ? 'Ø' : ''}${br(val)}` : k;
+  const tw = t => t.length * 9.6;
+
+  // ---- cotas no estilo ISO: linha fina, seta cheia estreita, texto sobre a linha ----
+  const cotaH = (k, xa, xb, yD, yA, yB, txt) => {
+    const dir = yD < yA ? -1 : 1;
+    const narrow = (xb - xa) < tw(txt) + 16;
+    const tx = narrow ? xb + 10 : (xa + xb) / 2, anc = narrow ? 'start' : 'middle';
+    return `<g data-k="${k}">
+      <line class="ex" x1="${xa}" y1="${yA + 4 * dir}" x2="${xa}" y2="${yD + 8 * dir}"/>
+      <line class="ex" x1="${xb}" y1="${yB + 4 * dir}" x2="${xb}" y2="${yD + 8 * dir}"/>
+      <line class="dl" x1="${xa}" y1="${yD}" x2="${xb}" y2="${yD}" marker-start="url(#seta)" marker-end="url(#seta)"/>
+      <text class="ct" x="${tx}" y="${yD - 7}" text-anchor="${anc}">${esc(txt)}</text></g>`;
+  };
+  const cotaV = (k, ya, yb, xD, xA, txt) => {
+    const dir = xD < xA ? -1 : 1;
+    return `<g data-k="${k}">
+      <line class="ex" x1="${xA + 4 * dir}" y1="${ya}" x2="${xD + 8 * dir}" y2="${ya}"/>
+      <line class="ex" x1="${xA + 4 * dir}" y1="${yb}" x2="${xD + 8 * dir}" y2="${yb}"/>
+      <line class="dl" x1="${xD}" y1="${ya}" x2="${xD}" y2="${yb}" marker-start="url(#seta)" marker-end="url(#seta)"/>
+      <text class="ct" transform="translate(${xD - 7} ${(ya + yb) / 2}) rotate(-90)" text-anchor="middle">${esc(txt)}</text></g>`;
+  };
+
+  // ---- vista frontal ----
+  let vf = `<line class="cl" x1="${x0 - 28}" y1="${cy}" x2="${x4 + 28}" y2="${cy}"/>`;
+  vf += `<rect class="vis" x="${x0}" y="${cy - rH}" width="${x1 - x0}" height="${2 * rH}" fill="#fff"/>`;
+  vf += `<rect class="vis" x="${x2}" y="${cy - rH}" width="${x3 - x2}" height="${2 * rH}" fill="#fff"/>`;
+  vf += `<rect class="vis" x="${x3}" y="${cy - rF}" width="${x4 - x3}" height="${2 * rF}" fill="#fff"/>`;
+  vf += `<rect x="${x1}" y="${top}" width="${x2 - x1}" height="${2 * rE}" fill="url(#rec)"/>`;
+  vf += `<rect class="vis" x="${x1}" y="${top}" width="${x2 - x1}" height="${2 * rE}" fill="none"/>`;
+
+  const m = v.mancal;
+  if (m === 'externo'){
+    // mancais pedestal em linha fantasma (traço-dois-pontos): referência, não fornecimento
+    const ped = (xa, xb) => {
+      const cx = (xa + xb) / 2, w = Math.min(Math.max(rH * 2.6, 26), (xb - xa) * .7);
+      const hTop = cy - Math.max(rH * 2, rH + 14), base = cy + Math.max(rH * 2.6, rH + 24);
+      const bw = w * 1.9;
+      return `<path class="fa" d="M${cx - w / 2} ${base - 12} L${cx - w / 2} ${hTop + w / 2} A${w / 2} ${w / 2} 0 0 1 ${cx + w / 2} ${hTop + w / 2} L${cx + w / 2} ${base - 12}"/>
+        <rect class="fa" x="${cx - bw / 2}" y="${base - 12}" width="${bw}" height="12"/>`;
+    };
+    vf += ped(x0, x1) + ped(x2, x3);
+  } else {
+    // eixo passante fixo e caixas de rolamento nas pontas do tambor (linhas ocultas)
+    const bw = Math.max(rH * 1.2, 16), hc = Math.max(rH * 1.9, rH + 12);
+    vf += `<line class="halo" x1="${x1}" y1="${cy - rH}" x2="${x2}" y2="${cy - rH}"/><line class="oc" x1="${x1}" y1="${cy - rH}" x2="${x2}" y2="${cy - rH}"/>`;
+    vf += `<line class="halo" x1="${x1}" y1="${cy + rH}" x2="${x2}" y2="${cy + rH}"/><line class="oc" x1="${x1}" y1="${cy + rH}" x2="${x2}" y2="${cy + rH}"/>`;
+    [[x1 + 6, 1], [x2 - 6 - bw, 1]].forEach(([bx]) => {
+      vf += `<rect class="halo" x="${bx}" y="${cy - hc}" width="${bw}" height="${2 * hc}" fill="none"/>
+        <rect class="oc" x="${bx}" y="${cy - hc}" width="${bw}" height="${2 * hc}" fill="none"/>
+        <path class="oc" d="M${bx} ${cy - hc} L${bx + bw} ${cy - rH} M${bx + bw} ${cy - hc} L${bx} ${cy - rH} M${bx} ${cy + rH} L${bx + bw} ${cy + hc} M${bx + bw} ${cy + rH} L${bx} ${cy + hc}"/>`;
+    });
+  }
+
+  // cotas
+  vf += cotaH('A', x1, x2, top - 48, top, top, lab('A', v.A));
+  const todasNum = [v.B, v.C, v.D].every(x => num(x) != null);
+  if (todasNum) vf += cotaH('L', x0, x4, top - 104, cy - rH, cy - rF, `${br(B + A + C + D)}`);
+  const yCad = bot + 64;
+  vf += cotaH('B', x0, x1, yCad, cy + rH, bot, lab('B', v.B));
+  vf += cotaH('C', x2, x3, yCad, bot, cy + rH, lab('C', v.C));
+  vf += cotaH('D', x3, x4, yCad, cy + rH, cy + rF, lab('D', v.D));
+  vf += cotaV('E', top, bot, x0 - 96, x1, lab('E', v.E, true));
+  vf += cotaV('H', cy - rH, cy + rH, x0 - 40, x0, lab('H', v.H, true));
+  vf += cotaV('F', cy - rF, cy + rF, x4 + 44, x4, lab('F', v.F, true)).replace('rotate(-90)', 'rotate(-90)');
+
+  // chamada do revestimento
+  const revTxt = up(v.rev.trim() || 'Revestimento');
+  const pX = x1 + (x2 - x1) * .7, pY = cy + rE * .5, kY = bot + 118;
+  const larg = revTxt.length * 9 + 12;
+  const paraDir = pX + 34 + larg < 1230;
+  const kX = paraDir ? pX + 34 : pX - 34;
+  vf += `<circle cx="${pX}" cy="${pY}" r="3.5" fill="#000"/>
+    <polyline class="fn" points="${pX},${pY} ${kX},${kY} ${paraDir ? kX + larg : kX - larg},${kY}" fill="none"/>
+    <text class="nt" x="${paraDir ? kX + 6 : kX - 6}" y="${kY - 7}" text-anchor="${paraDir ? 'start' : 'end'}">${esc(revTxt)}</text>`;
+
+  // ---- vista lateral (1º diedro: vista da esquerda desenhada à direita) ----
+  const cxL = 1440;
+  let vl = `<line class="cl" x1="${cxL - rE - 22}" y1="${cy}" x2="${cxL + rE + 22}" y2="${cy}"/>
+    <line class="cl" x1="${cxL}" y1="${cy - rE - 22}" x2="${cxL}" y2="${cy + rE + 22}"/>
+    <circle class="vis" cx="${cxL}" cy="${cy}" r="${rE}" fill="#fff"/>
+    <circle class="fn" cx="${cxL}" cy="${cy}" r="${Math.max(rE - Math.max(rE * .06, 5), rH + 4)}" fill="none" stroke-dasharray="3 3"/>
+    <circle class="vis" cx="${cxL}" cy="${cy}" r="${rH}" fill="#fff"/>`;
+
+  const yRot = 778;
+  const rotulo = (x, t) => `<text class="rt" x="${x}" y="${yRot}" text-anchor="middle">${t}</text><line x1="${x - t.length * 5.6}" y1="${yRot + 6}" x2="${x + t.length * 5.6}" y2="${yRot + 6}" stroke="#000" stroke-width="1.4"/>`;
+
+  // ---- tabela de dados ----
+  const dados = [
+    ['A', 'FACE', fmt(v.A)], ['E', 'DIÂMETRO', fmt(v.E)], ['F', 'EIXO REDUTOR', fmt(v.F)], ['H', 'EIXO MANCAL', fmt(v.H)],
+    ['B', 'EIXO LADO LIVRE', fmt(v.B)], ['C', 'EIXO LADO ACION.', fmt(v.C)], ['D', 'PONTA', fmt(v.D)],
+    ['—', 'MANCAL', m === 'interno' ? 'Interno' : 'Externo'], ['—', 'REVESTIMENTO', v.rev.trim() || '—'], ['—', 'QUANTIDADE', (v.qtd.trim() || '1') + ' pç']
+  ];
+  const tX = 140, tY = 812, c1 = 56, c2 = 190, c3 = 194, rh = 26;
+  let tab = `<rect x="${tX}" y="${tY}" width="${c1 + c2 + c3}" height="30" fill="#E8EAEE" class="tb"/>
+    <text class="th" x="${tX + 10}" y="${tY + 20}">DADOS TÉCNICOS</text>
+    <rect x="${tX}" y="${tY + 30}" width="${c1 + c2 + c3}" height="${rh}" class="tb" fill="#fff"/>
+    <text class="tl" x="${tX + c1 / 2}" y="${tY + 30 + 17}" text-anchor="middle">COTA</text>
+    <text class="tl" x="${tX + c1 + 10}" y="${tY + 30 + 17}">DESCRIÇÃO</text>
+    <text class="tl" x="${tX + c1 + c2 + 10}" y="${tY + 30 + 17}">VALOR</text>`;
+  dados.forEach((r, i) => {
+    const y = tY + 30 + rh * (i + 1);
+    tab += `<rect x="${tX}" y="${y}" width="${c1 + c2 + c3}" height="${rh}" class="tb" fill="#fff"/>
+      <text class="td b" x="${tX + c1 / 2}" y="${y + 18}" text-anchor="middle">${r[0]}</text>
+      <text class="td" x="${tX + c1 + 10}" y="${y + 18}">${r[1]}</text>
+      <text class="td" x="${tX + c1 + c2 + 10}" y="${y + 18}">${esc(r[2])}</text>`;
+  });
+  const tEnd = tY + 30 + rh * (dados.length + 1);
+  tab += `<line x1="${tX + c1}" y1="${tY + 30}" x2="${tX + c1}" y2="${tEnd}" class="tb"/><line x1="${tX + c1 + c2}" y1="${tY + 30}" x2="${tX + c1 + c2}" y2="${tEnd}" class="tb"/>
+    <rect x="${tX}" y="${tY}" width="${c1 + c2 + c3}" height="${tEnd - tY}" fill="none" stroke="#000" stroke-width="2"/>`;
+
+  // ---- notas ----
+  const notas = ['COTAS EM MILÍMETROS.', `DESENHO EM ESCALA ${escTxt} QUANDO IMPRESSO EM A3.`, `REVESTIMENTO: ${revTxt}.`,
+    m === 'interno' ? 'MANCAL INTERNO: EIXO FIXO, ROLAMENTOS ALOJADOS NAS PONTAS DO TAMBOR (REPRESENTAÇÃO ESQUEMÁTICA).'
+                    : 'MANCAL EXTERNO: EIXO GIRANTE; MANCAIS PEDESTAL MOSTRADOS SÓ COMO REFERÊNCIA.'];
+  [['B', v.B], ['C', v.C], ['D', v.D]].forEach(([k, val]) => { if (num(val) == null && val.trim()) notas.push(`COTA ${k}: ${up(val.trim())}.`); });
+  if (v.obs.trim()) notas.push(up(v.obs.trim()));
+  const nX = 600; let nY = tY + 20, nt = `<text class="th" x="${nX}" y="${nY}">NOTAS GERAIS</text>`; nY += 30;
+  notas.forEach((n, i) => {
+    quebra(n, 28).forEach((l, j) => { if (nY < 1136) nt += `<text class="td" x="${nX + (j ? 26 : 0)}" y="${nY}">${j ? '' : (i + 1) + '. '}${esc(l)}</text>`; nY += 21; });
+    nY += 4;
+  });
+  if (nY > 1140) nt += `<text class="cr" x="${nX}" y="1140">(OBSERVAÇÃO CORTADA — ENCURTE O TEXTO)</text>`;
+
+  // ---- carimbo (legenda) ----
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const iniciais = v.autor.trim().split(/\s+/).filter(Boolean).map(p => p[0]).join('').slice(0, 3).toUpperCase() || '—';
+  const cel = (x, y, w, h, rot, val, cls = 'cv') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" class="tb"/>
+    <text class="cr" x="${x + 7}" y="${y + 14}">${rot}</text><text class="${cls}" x="${x + 8}" y="${y + h - 11}">${esc(val)}</text>`;
+  const LX = 920, LY = 928;
+  const tituloTxt = up('Rolo ' + (v.titulo.trim() || ''));
+  let leg = '';
+  leg += cel(LX, LY, 720, 60, 'EMPRESA', 'CONSTRUTORA TRIPOLONI LTDA.', 'cv emp');
+  leg += cel(LX, LY + 60, 520, 60, 'TÍTULO', tituloTxt, tituloTxt.length > 40 ? 'cv tit sm' : 'cv tit');
+  leg += `<rect x="${LX + 520}" y="${LY + 60}" width="200" height="60" fill="#fff" class="tb"/><text class="cr" x="${LX + 527}" y="${LY + 74}">PROJEÇÃO</text>
+    <g transform="translate(${LX + 548} ${LY + 96})" stroke="#000" stroke-width="1.4" fill="none">
+      <path d="M0 -6 L26 -13 L26 13 L0 6 Z"/><line x1="-6" y1="0" x2="32" y2="0" stroke-dasharray="6 2 1 2" stroke-width=".8"/>
+      <circle cx="52" cy="0" r="13"/><circle cx="52" cy="0" r="6"/><line x1="36" y1="0" x2="68" y2="0" stroke-dasharray="6 2 1 2" stroke-width=".8"/>
+    </g><text class="cv" x="${LX + 630}" y="${LY + 109}">1º DIEDRO</text>`;
+  leg += cel(LX, LY + 120, 240, 50, 'DESENHO Nº', v.numero.trim() || '—');
+  leg += cel(LX + 240, LY + 120, 120, 50, 'ESCALA', escTxt);
+  leg += cel(LX + 360, LY + 120, 120, 50, 'UNIDADE', 'mm');
+  leg += cel(LX + 480, LY + 120, 120, 50, 'FORMATO', 'A3');
+  leg += cel(LX + 600, LY + 120, 120, 50, 'REVISÃO', '0');
+  leg += cel(LX, LY + 170, 240, 50, 'DESENHISTA', v.autor.trim() || '—');
+  leg += cel(LX + 240, LY + 170, 160, 50, 'DATA', hoje);
+  leg += cel(LX + 400, LY + 170, 160, 50, 'QUANTIDADE', (v.qtd.trim() || '1') + ' pç');
+  leg += cel(LX + 560, LY + 170, 160, 50, 'APROVAÇÃO', '');
+  leg += `<rect x="${LX}" y="${LY}" width="720" height="220" fill="none" stroke="#000" stroke-width="2.4"/>`;
+  // tabela de revisão
+  const RY = 868;
+  leg += `<rect x="${LX}" y="${RY}" width="720" height="60" fill="#fff" stroke="#000" stroke-width="2"/>
+    <line x1="${LX}" y1="${RY + 22}" x2="${LX + 720}" y2="${RY + 22}" class="tb"/>
+    ${[60, 440, 580].map(dx => `<line x1="${LX + dx}" y1="${RY}" x2="${LX + dx}" y2="${RY + 60}" class="tb"/>`).join('')}
+    <text class="cr" x="${LX + 30}" y="${RY + 15}" text-anchor="middle">REV.</text><text class="cr" x="${LX + 70}" y="${RY + 15}">DESCRIÇÃO</text>
+    <text class="cr" x="${LX + 450}" y="${RY + 15}">DATA</text><text class="cr" x="${LX + 590}" y="${RY + 15}">POR</text>
+    <text class="td" x="${LX + 30}" y="${RY + 47}" text-anchor="middle">0</text><text class="td" x="${LX + 70}" y="${RY + 47}">EMISSÃO INICIAL</text>
+    <text class="td" x="${LX + 450}" y="${RY + 47}">${hoje}</text><text class="td" x="${LX + 590}" y="${RY + 47}">${esc(iniciais)}</text>`;
+
+  // ---- moldura com zonas ----
+  const FX = 100, FY = 40, FW = 1540, FH = 1108;
+  let mol = `<rect x="${FX}" y="${FY}" width="${FW}" height="${FH}" fill="none" stroke="#000" stroke-width="2.8"/>`;
+  for (let i = 0; i <= 8; i++){
+    const x = FX + FW * i / 8;
+    if (i > 0 && i < 8) mol += `<line x1="${x}" y1="${FY - 12}" x2="${x}" y2="${FY}" class="tb"/><line x1="${x}" y1="${FY + FH}" x2="${x}" y2="${FY + FH + 12}" class="tb"/>`;
+    if (i < 8){ const cx = x + FW / 16; mol += `<text class="zn" x="${cx}" y="${FY - 14}">${i + 1}</text><text class="zn" x="${cx}" y="${FY + FH + 26}">${i + 1}</text>`; }
+  }
+  for (let i = 0; i <= 6; i++){
+    const y = FY + FH * i / 6;
+    if (i > 0 && i < 6) mol += `<line x1="${FX - 12}" y1="${y}" x2="${FX}" y2="${y}" class="tb"/><line x1="${FX + FW}" y1="${y}" x2="${FX + FW + 12}" y2="${y}" class="tb"/>`;
+    if (i < 6){ const cy2 = y + FH / 12 + 5; const L = 'ABCDEF'[i]; mol += `<text class="zn" x="${FX - 20}" y="${cy2}">${L}</text><text class="zn" x="${FX + FW + 20}" y="${cy2}">${L}</text>`; }
+  }
+  // marcas de centro (ajudam a centralizar na impressão)
+  mol += `<line x1="${FX + FW / 2}" y1="${FY - 20}" x2="${FX + FW / 2}" y2="${FY + 10}" stroke="#000" stroke-width="2"/><line x1="${FX + FW / 2}" y1="${FY + FH - 10}" x2="${FX + FW / 2}" y2="${FY + FH + 20}" stroke="#000" stroke-width="2"/>`;
+
+  $('desenho').innerHTML = `
+<svg id="prancha" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${HS}" width="${W}" height="${HS}" role="img" aria-label="Desenho técnico do rolo">
+  <defs>
+    <pattern id="rec" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <rect width="11" height="11" fill="#fff"/><line x1="0" y1="0" x2="0" y2="11" stroke="#555" stroke-width=".7"/><line x1="0" y1="0" x2="11" y2="0" stroke="#555" stroke-width=".7"/>
+    </pattern>
+    <marker id="seta" viewBox="0 0 14 6" refX="14" refY="3" markerWidth="14" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L14 3 L0 6 Z" fill="#000"/>
+    </marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#000}
+      .vis{stroke:#000;stroke-width:2.6;stroke-linejoin:miter}
+      .fn{stroke:#000;stroke-width:1}
+      .cl{stroke:#000;stroke-width:.9;stroke-dasharray:30 5 5 5}
+      .oc{stroke:#000;stroke-width:1.5;stroke-dasharray:9 5;fill:none}
+      .halo{stroke:#fff;stroke-width:5;fill:none}
+      .fa{stroke:#000;stroke-width:1.2;stroke-dasharray:22 4 3 4 3 4;fill:none}
+      .ex{stroke:#000;stroke-width:.9}
+      .dl{stroke:#000;stroke-width:1}
+      .ct{font-size:17px}
+      .nt{font-size:15px}
+      .rt{font-size:17px;font-weight:700;letter-spacing:.06em}
+      .tb{stroke:#000;stroke-width:1}
+      .th{font-size:14px;font-weight:700;letter-spacing:.06em}
+      .tl{font-size:11px;font-weight:700;letter-spacing:.05em}
+      .td{font-size:13.5px}
+      .b{font-weight:700}
+      .cr{font-size:10px;letter-spacing:.06em;fill:#333}
+      .cv{font-size:16px}
+      .emp{font-size:22px;font-weight:700;letter-spacing:.02em}
+      .tit{font-size:18px;font-weight:700}
+      .sm{font-size:14px}
+      .zn{font-size:13px;text-anchor:middle}
+    </style>
+  </defs>
+  <rect width="${W}" height="${HS}" fill="#fff"/>
+  ${mol}
+  ${vf}
+  ${vl}
+  ${rotulo(cxV, `VISTA FRONTAL — ESC. ${escTxt}`)}
+  ${rotulo(cxL, 'VISTA LATERAL ESQ.')}
+  ${tab}
+  ${nt}
+  ${leg}
+</svg>`;
+  marcarFoco();
+}
+
+function marcarFoco(){
+  document.querySelectorAll('#prancha [data-k]').forEach(g => g.classList.toggle('hl', g.dataset.k === foco));
+}
+
+CAMPOS.forEach(k => $(k).addEventListener('input', render));
+document.querySelectorAll('input[name="mancal"]').forEach(r => r.addEventListener('change', render));
+document.querySelectorAll('[data-k]').forEach(el => {
+  el.addEventListener('focus', () => { foco = el.dataset.k; marcarFoco(); });
+  el.addEventListener('blur', () => { foco = null; marcarFoco(); });
+});
+render();
+
+// ===================== interpretar frase (fala ou digitada) =====================
+const UN = {zero:0,um:1,uma:1,dois:2,duas:2,'três':3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900};
+
+function extensoParaNumero(t){
+  const pal = t.split(/\s+/); const out = []; let i = 0;
+  while (i < pal.length){
+    let total = 0, atual = 0, usou = false, ultimo = Infinity, j = i;
+    while (j < pal.length){
+      const w = pal[j];
+      if (/^\d+([.,]\d+)?$/.test(w) && pal[j + 1] === 'mil'){ atual += parseFloat(w.replace(',', '.')); j++; continue; }
+      if (UN[w] != null && UN[w] < ultimo){ atual += UN[w]; ultimo = UN[w]; usou = true; j++; continue; }
+      if (w === 'mil'){ total += (atual || 1) * 1000; atual = 0; ultimo = 1000; usou = true; j++; continue; }
+      // "e" só junta se o próximo for de ordem menor: "mil e duzentos" junta; "duzentos e quinhentos" é a letra E
+      if (w === 'e' && usou && UN[pal[j + 1]] != null && UN[pal[j + 1]] < ultimo){ j++; continue; }
+      break;
+    }
+    if (usou){ out.push(String(total + atual)); i = j; } else { out.push(pal[i]); i++; }
+  }
+  return out.join(' ');
+}
+
+const SIN = [
+  [/eixo\s+(do\s+)?redutor/g, ' #f '], [/eixo\s+(do\s+)?mancal/g, ' #h '],
+  [/di[aâ]metro/g, ' #e '], [/\bface\b/g, ' #a '], [/\bponta\b/g, ' #d '], [/\bletra\s+/g, ' ']
+];
+
+function interpretar(frase){
+  let t = ' ' + frase.toLowerCase().replace(/mancal\s+(interno|externo)/g, ' ').replace(/[;:=]/g, ' ').replace(/(\d)\.(\d{3})\b/g, '$1$2') + ' ';
+  t = t.replace(/milímetros?|milimetros?|mm/g, ' ');
+  SIN.forEach(([r, s]) => t = t.replace(r, s));
+  t = extensoParaNumero(t.replace(/,(?!\d)/g, ' ').trim());
+  t = ' ' + t.replace(/\bbê\b/g,'b').replace(/\bcê\b/g,'c').replace(/\bdê\b/g,'d').replace(/\bag[aá]\b/g,'h').replace(/\befe\b/g,'f').replace(/\bé\b/g,'e') + ' ';
+  const achou = {};
+  const re = /(?:^|\s)#?([abcdefh])\s*(?:igual\s*a?\s*|vale\s*|de\s*)?(\d+(?:[.,]\d+)?)/g;
+  let mm;
+  while ((mm = re.exec(t))) achou[mm[1].toUpperCase()] = mm[2].replace('.', ',');
+  return achou;
+}
+
+function aplicar(frase){
+  const r = interpretar(frase);
+  const mc = frase.toLowerCase().match(/mancal\s+(interno|externo)/);
+  if (mc) (mc[1] === 'interno' ? $('mInt') : $('mExt')).checked = true;
+  const ks = Object.keys(r);
+  if (!ks.length && !mc){ toast('Não achei medidas. Diga a letra e o número.'); return; }
+  ks.forEach(k => { const el = $(k); el.value = r[k]; el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 800); });
+  render();
+  toast('Atualizado: ' + [...ks.map(k => `${k} ${r[k]}`), ...(mc ? ['mancal ' + mc[1]] : [])].join(' · '));
+}
+
+$('aplicarFrase').addEventListener('click', () => aplicar($('frase').value));
+$('frase').addEventListener('keydown', e => { if (e.key === 'Enter') aplicar(e.target.value); });
+
+// ---- recursos do Claude quando a página está publicada (artifact) ----
+const NO_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
+let DIT = null, DL = null, ditTexto = '';
+const micTxtPadrao = $('micTxt').innerHTML;
+const micLigado = on => { $('mic').classList.toggle('on', on); $('micTxt').innerHTML = on ? 'Ouvindo…<small>toque de novo para parar</small>' : micTxtPadrao; };
+if (NO_CLAUDE){
+  // compartilhamento nativo é bloqueado dentro do Claude; no app do celular o "Baixar" já abre o compartilhar
+  document.querySelectorAll('[data-acao="enviar"]').forEach(b => b.hidden = true);
+  document.querySelector('.barra-mobile').style.gridTemplateColumns = '2fr 1fr';
+  window.claude.use('downloads').then(d => { DL = d; }).catch(() => {});
+  window.claude.use('dictation').then(d => {
+    DIT = d; if (!d) return;
+    d.onPartial(({text}) => { $('ouvido').textContent = '“' + (ditTexto + ' ' + text).trim() + '”'; });
+    d.onFinal(({text}) => { ditTexto = (ditTexto + ' ' + text).trim(); $('ouvido').textContent = '“' + ditTexto + '”'; });
+    d.onState(({state}) => {
+      if (state === 'listening'){ micLigado(true); return; }
+      micLigado(false);
+      if (state === 'idle' && ditTexto){ $('frase').value = ditTexto; aplicar(ditTexto); ditTexto = ''; }
+    });
+  }).catch(() => {});
+}
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, ouvindo = false;
+$('mic').addEventListener('click', () => {
+  if (DIT){
+    if ($('mic').classList.contains('on')){ DIT.stop().catch(() => {}); return; }
+    ditTexto = ''; $('ouvido').textContent = '';
+    DIT.start().catch(e => toast(e && e.code === 'not_granted' ? 'Microfone recusado. Digite as medidas.' : 'Não deu para abrir o microfone. Tente de novo.'));
+    return;
+  }
+  if (!SR){ toast('Este navegador não reconhece voz. Use o Chrome ou digite.'); return; }
+  if (ouvindo){ rec.stop(); return; }
+  rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false;
+  let final = '';
+  rec.onstart = () => { ouvindo = true; micLigado(true); $('ouvido').textContent = ''; };
+  rec.onresult = e => {
+    let parcial = ''; final = '';
+    for (const r of e.results){ (r.isFinal ? (final += r[0].transcript) : (parcial += r[0].transcript)); }
+    $('ouvido').textContent = '“' + (final || parcial) + '”';
+  };
+  rec.onerror = e => toast(e.error === 'not-allowed' ? 'Permita o microfone no navegador.' : 'Não entendi. Tente de novo.');
+  rec.onend = () => { ouvindo = false; micLigado(false); if (final){ $('frase').value = final; aplicar(final); } };
+  rec.start();
+});
+
+// ===================== exportar =====================
+function gerarPng(){
+  return new Promise((ok, erro) => {
+    const fg = foco; foco = null; marcarFoco(); // destaque azul não vai para o fornecedor
+    const svg = $('prancha');
+    const w = +svg.getAttribute('width'), h = +svg.getAttribute('height');
+    const xml = new XMLSerializer().serializeToString(svg);
+    foco = fg; marcarFoco();
+    const img = new Image();
+    img.onload = () => {
+      const k = 2; // 3360 px de largura: legível ampliando no celular
+      const c = document.createElement('canvas'); c.width = w * k; c.height = h * k;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? ok(b) : erro(new Error('png')), 'image/png');
+    };
+    img.onerror = erro;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  });
+}
+const nomeArq = () => `${($('numero').value.trim() || 'rolo').replace(/[^\w-]+/g, '_')}_A${num($('A').value) ?? 'x'}_E${num($('E').value) ?? 'x'}.png`;
+
+const ACOES = {
+  async baixar(){
+    const b = await gerarPng();
+    if (DL){
+      try{ await DL.save({filename: nomeArq(), data: b}); toast('Imagem salva: ' + nomeArq()); }
+      catch(e){ if (!e || e.code !== 'declined') toast(e && e.code === 'host_unavailable' ? 'Este app não salva arquivos. Abra no navegador.' : 'Não deu para salvar. Use Copiar imagem.'); }
+      return;
+    }
+    if (NO_CLAUDE){ toast('Download indisponível aqui. Use Copiar imagem.'); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nomeArq(); a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('Imagem salva: ' + nomeArq());
+  },
+  async copiar(){
+    // a promessa vai direto no ClipboardItem para não perder o "clique do usuário" enquanto gera o PNG
+    try{ await navigator.clipboard.write([new ClipboardItem({'image/png': gerarPng()})]); toast('Copiada. Cole no WhatsApp ou no e-mail.'); }
+    catch(e){ toast('Não deu para copiar aqui. Use Baixar PNG.'); }
+  },
+  async enviar(){
+    const b = await gerarPng(); const f = new File([b], nomeArq(), {type: 'image/png'});
+    if (navigator.canShare && navigator.canShare({files: [f]})){ try{ await navigator.share({files: [f], title: 'Desenho do rolo'}); }catch(e){} }
+    else toast('Envio direto só no celular. Use Baixar ou Copiar.');
+  }
+};
+document.querySelectorAll('[data-acao]').forEach(b => b.addEventListener('click', async () => {
+  if (b.disabled) return;
+  b.disabled = true;
+  try{ await ACOES[b.dataset.acao](); } catch(e){ toast('Falhou ao gerar a imagem. Tente de novo.'); }
+  b.disabled = false;
+}));
+
+// PWA: só registra servido por http(s) e fora do Claude (lá service worker é bloqueado)
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !NO_CLAUDE){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+let tt;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800); }
+</script>
+</body>
+</html>
