@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para abrir sem internet (o desenho é todo gerado no próprio celular).
-const CACHE = 'desenho-rolo-v1';
+const CACHE = 'desenho-rolo-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
