@@ -247,7 +247,8 @@ try{
 
 const num = v => { const t = String(v).trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : null; };
 const br = v => String(v).trim().replace('.', ',');
-const fmt = v => num(v) != null ? `${br(v)} mm` : (String(v).trim() || '—');
+// zero = "não tem": some do desenho e aparece como traço na tabela
+const fmt = v => num(v) === 0 ? '—' : num(v) != null ? `${br(v)} mm` : (String(v).trim() || '—');
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const up = s => String(s).toLocaleUpperCase('pt-BR');
 const mancal = () => document.querySelector('input[name="mancal"]:checked').value;
@@ -269,7 +270,10 @@ function render(){
   ['A','E','H','F','B','C','D'].forEach(k => $(k).parentElement.classList.toggle('texto', num(v[k]) == null && v[k].trim() !== ''));
 
   const A = num(v.A) ?? 1000, E = num(v.E) ?? 400;
-  const H = num(v.H) ?? E * .2, F = num(v.F) ?? H * .8;
+  const zero = k => num(v[k]) === 0;
+  const H = num(v.H) || E * .2;
+  // ponta sem diâmetro informado (zero) é desenhada sem degrau, igual ao eixo
+  const F = zero('F') ? H : (num(v.F) ?? H * .8);
   // cota em texto ("conforme projeto"): desenha um comprimento típico só para a figura ficar coerente
   const B = num(v.B) ?? A * .26, C = num(v.C) ?? A * .26, D = num(v.D) ?? A * .14;
   const total = B + A + C + D;
@@ -319,9 +323,9 @@ function render(){
 
   // ---- vista frontal ----
   let vf = `<line class="cl" x1="${x0 - 28}" y1="${cy}" x2="${x4 + 28}" y2="${cy}"/>`;
-  vf += `<rect class="vis" x="${x0}" y="${cy - rH}" width="${x1 - x0}" height="${2 * rH}" fill="#fff"/>`;
-  vf += `<rect class="vis" x="${x2}" y="${cy - rH}" width="${x3 - x2}" height="${2 * rH}" fill="#fff"/>`;
-  vf += `<rect class="vis" x="${x3}" y="${cy - rF}" width="${x4 - x3}" height="${2 * rF}" fill="#fff"/>`;
+  if (B > 0) vf += `<rect class="vis" x="${x0}" y="${cy - rH}" width="${x1 - x0}" height="${2 * rH}" fill="#fff"/>`;
+  if (C > 0) vf += `<rect class="vis" x="${x2}" y="${cy - rH}" width="${x3 - x2}" height="${2 * rH}" fill="#fff"/>`;
+  if (D > 0) vf += `<rect class="vis" x="${x3}" y="${cy - rF}" width="${x4 - x3}" height="${2 * rF}" fill="#fff"/>`;
   vf += `<rect x="${x1}" y="${top}" width="${x2 - x1}" height="${2 * rE}" fill="url(#rec)"/>`;
   vf += `<rect class="vis" x="${x1}" y="${top}" width="${x2 - x1}" height="${2 * rE}" fill="none"/>`;
 
@@ -335,7 +339,8 @@ function render(){
       return `<path class="fa" d="M${cx - w / 2} ${base - 12} L${cx - w / 2} ${hTop + w / 2} A${w / 2} ${w / 2} 0 0 1 ${cx + w / 2} ${hTop + w / 2} L${cx + w / 2} ${base - 12}"/>
         <rect class="fa" x="${cx - bw / 2}" y="${base - 12}" width="${bw}" height="12"/>`;
     };
-    vf += ped(x0, x1) + ped(x2, x3);
+    if (B > 0) vf += ped(x0, x1);
+    if (C > 0) vf += ped(x2, x3);
   } else {
     // eixo passante fixo e caixas de rolamento nas pontas do tambor (linhas ocultas)
     const bw = Math.max(rH * 1.2, 16), hc = Math.max(rH * 1.9, rH + 12);
@@ -349,16 +354,20 @@ function render(){
   }
 
   // cotas
-  vf += cotaH('A', x1, x2, top - 48, top, top, lab('A', v.A));
+  const cota = (k, s) => { if (!zero(k)) vf += s; };
+  cota('A', cotaH('A', x1, x2, top - 48, top, top, lab('A', v.A)));
   const todasNum = [v.B, v.C, v.D].every(x => num(x) != null);
-  if (todasNum) vf += cotaH('L', x0, x4, top - 104, cy - rH, cy - rF, `${br(B + A + C + D)}`);
+  const yIni = B > 0 ? cy - rH : top, yFim = D > 0 ? cy - rF : C > 0 ? cy - rH : top;
+  if (todasNum && B + C + D > 0) vf += cotaH('L', x0, x4, top - 104, yIni, yFim, `${br(B + A + C + D)}`);
   const yCad = bot + 64;
-  vf += cotaH('B', x0, x1, yCad, cy + rH, bot, lab('B', v.B));
-  vf += cotaH('C', x2, x3, yCad, bot, cy + rH, lab('C', v.C));
-  vf += cotaH('D', x3, x4, yCad, cy + rH, cy + rF, lab('D', v.D));
-  vf += cotaV('E', top, bot, x0 - 96, x1, lab('E', v.E, true));
-  vf += cotaV('H', cy - rH, cy + rH, x0 - 40, x0, lab('H', v.H, true));
-  vf += cotaV('F', cy - rF, cy + rF, x4 + 44, x4, lab('F', v.F, true)).replace('rotate(-90)', 'rotate(-90)');
+  cota('B', cotaH('B', x0, x1, yCad, cy + rH, bot, lab('B', v.B)));
+  cota('C', cotaH('C', x2, x3, yCad, bot, cy + rH, lab('C', v.C)));
+  cota('D', cotaH('D', x3, x4, yCad, cy + rH, cy + rF, lab('D', v.D)));
+  cota('E', cotaV('E', top, bot, x0 - 96, x1, lab('E', v.E, true)));
+  // H e F só têm o que cotar se o eixo/ponta existir
+  if (B > 0 || C > 0) cota('H', B > 0 ? cotaV('H', cy - rH, cy + rH, x0 - 40, x0, lab('H', v.H, true))
+                                       : cotaV('H', cy - rH, cy + rH, D > 0 ? (x2 + x3) / 2 : x3 + 44, x3, lab('H', v.H, true)));
+  if (D > 0) cota('F', cotaV('F', cy - rF, cy + rF, x4 + 44, x4, lab('F', v.F, true)));
 
   // chamada do revestimento
   const revTxt = up(v.rev.trim() || 'Revestimento');
