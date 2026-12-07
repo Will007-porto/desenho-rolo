@@ -1,7 +1,7 @@
 {
-  "name": "Desenho de Rolo — Tripoloni",
-  "short_name": "Desenho Rolo",
-  "description": "Fale ou digite as medidas do rolo/tambor e gere a prancha técnica A3 em PNG para o fornecedor.",
+  "name": "Rolos e TCs — Tripoloni",
+  "short_name": "Rolos e TCs",
+  "description": "Desenho técnico do rolo/tambor por voz e lista de materiais das TCs H600 (24\" e 36\").",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -14,5 +14,9 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Desenho do rolo", "url": "./#rolo" },
+    { "name": "Materiais da TC", "url": "./#tc" }
   ]
 }

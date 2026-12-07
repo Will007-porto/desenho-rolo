@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Desenho de Rolo — Construtora Tripoloni Ltda.</title>
-<meta name="claude:search" content="Ferramenta para gerar o desenho técnico de um rolo de transportador a partir das medidas faladas ou digitadas. A pessoa informa face, diâmetro, eixos e ponta, escolhe mancal interno ou externo e baixa uma prancha A3 em PNG com cotas, carimbo e escala normalizada. Parece uma folha de desenho de engenharia sobre uma mesa cinza.">
+<meta name="claude:search" content="Ferramenta com duas abas para transportadores de correia. Na primeira, a pessoa fala ou digita as medidas de um rolo e baixa a prancha técnica A3 com cotas e carimbo. Na segunda, escolhe o modelo da TC H600, o comprimento e o passadiço e recebe a lista de materiais com barras, componentes e custo estimado em uma folha A4.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -137,6 +137,47 @@ textarea{min-height:76px;resize:vertical;line-height:1.45}
 .barra-mobile{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--space-2);padding:12px var(--space-3) calc(12px + env(safe-area-inset-bottom));background:rgb(255 255 255 / .94);backdrop-filter:blur(8px);border-top:1px solid var(--border)}
 @media (min-width:1100px){.barra-mobile{display:none}}
 
+/* ---------- abas (Rolo / Estrutura TC) ---------- */
+button[hidden],.layout[hidden]{display:none}
+.appbar{flex-wrap:wrap}
+.abas{display:flex;gap:4px;padding:4px;border-radius:10px;background:rgb(255 255 255 / .06);border:1px solid rgb(255 255 255 / .12)}
+.aba{min-height:40px;padding:0 16px;border:0;border-radius:7px;background:transparent;color:#AEB9CC;font-size:.9rem}
+.aba:hover{color:#fff}
+.aba[aria-selected="true"]{background:#fff;color:var(--ink)}
+@media (max-width:760px){.abas{order:3;width:100%}.aba{flex:1;min-height:44px}}
+@media (max-width:520px){.chip-escala{display:none}}
+
+/* ---------- Estrutura TC ---------- */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:clamp(12px,2vw,24px)}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px;box-shadow:var(--shadow)}
+.kpi span{display:block;font-size:.78rem;color:var(--text-muted);font-weight:600}
+.kpi b{display:block;margin-top:4px;font-size:clamp(1.1rem,.9rem + 1vw,1.7rem);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi b small{font-size:.6em;color:var(--text-muted);font-weight:600;margin-left:4px;letter-spacing:0}
+.kpi.heroi{background:var(--ink);border-color:var(--ink);color:#fff}
+.kpi.heroi span{color:#AEB9CC}
+@media (max-width:520px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpi.heroi{grid-column:1/-1;order:-1}}
+.stepper{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px}
+.stepper button{padding:0;font-size:1.4rem;font-weight:500}
+.stepper .inp input{text-align:center;font-size:1.25rem;font-weight:650}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border-strong);background:#fff;color:var(--text);font-variant-numeric:tabular-nums}
+.chip:hover{background:var(--surface-2)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.dica{margin:10px 0 0;font-size:.85rem;color:var(--text-muted)}
+.dica b{color:var(--text)}
+.seg.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.tres label{text-align:center;justify-items:center;padding:12px 6px}
+details.precos summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;font-weight:650;font-size:.95rem}
+details.precos summary::-webkit-details-marker{display:none}
+details.precos summary::after{content:"";margin-left:auto;width:10px;height:10px;border-right:2px solid var(--text-muted);border-bottom:2px solid var(--text-muted);transform:rotate(45deg);transition:transform .2s ease-out}
+details.precos[open] summary::after{transform:rotate(-135deg)}
+.precos .campos{margin-top:var(--space-3)}
+.precos .inp input{padding-left:38px}
+.precos .rs{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.85rem;color:var(--text-muted);pointer-events:none}
+.sub{grid-column:1/-1;margin:6px 0 -4px;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.btn-link{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font-weight:600}
+.btn-full{width:100%;margin-top:var(--space-3)}
+
 #toast{position:fixed;left:50%;bottom:96px;z-index:9;transform:translate(-50%,12px);opacity:0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-size:.9rem;font-weight:600;box-shadow:var(--shadow);transition:opacity .2s ease-out,transform .2s ease-out;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 @media (min-width:1100px){#toast{bottom:32px}}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -151,8 +192,12 @@ textarea{min-height:76px;resize:vertical;line-height:1.45}
     <div class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="#8FB0FF" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M2 12h4M18 12h4M9 6v12M12 6v12M15 6v12"/></svg>
     </div>
-    <div><h1>Desenho de Rolo</h1><small>Construtora Tripoloni Ltda.</small></div>
+    <div><h1>Rolos e TCs</h1><small>Construtora Tripoloni Ltda.</small></div>
   </div>
+  <nav class="abas" role="tablist" aria-label="Ferramentas">
+    <button type="button" class="aba" role="tab" id="abaRolo" data-tela="rolo" aria-selected="true">Desenho do rolo</button>
+    <button type="button" class="aba" role="tab" id="abaTc" data-tela="tc" aria-selected="false">Materiais da TC</button>
+  </nav>
   <span class="chip-escala" id="chipEscala">A3 · ESC 1:10</span>
   <div class="acoes">
     <button type="button" class="btn-ghost-dark" data-acao="copiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copiar imagem</button>
@@ -160,7 +205,7 @@ textarea{min-height:76px;resize:vertical;line-height:1.45}
   </div>
 </header>
 
-<main class="layout">
+<main class="layout" data-tela="rolo">
   <div class="painel">
 
     <section class="card" aria-labelledby="h-voz">
@@ -223,6 +268,72 @@ textarea{min-height:76px;resize:vertical;line-height:1.45}
   <section class="mesa" aria-label="Folha do desenho">
     <div class="folha" id="desenho"></div>
     <div class="legenda-mesa"><span>Clique num campo e a cota correspondente acende em azul.</span><span id="infoEscala"></span></div>
+  </section>
+</main>
+
+<main class="layout" data-tela="tc" hidden>
+  <div class="painel">
+    <section class="card" aria-labelledby="h-tcm">
+      <div class="card-h"><span class="passo">1</span><h2 id="h-tcm">Modelo da TC</h2></div>
+      <div class="seg" role="radiogroup" aria-labelledby="h-tcm">
+        <input type="radio" name="tcModelo" id="tc24" value="24">
+        <label for="tc24">
+          <svg viewBox="0 0 120 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="112" height="22"/><path d="M14 11l10 22M36 33l10-22M48 11l10 22M84 11l10 22M96 33l10-22" stroke-width="1.5"/></svg>
+          <b>24"</b><small>H600 · altura 880 mm</small>
+        </label>
+        <input type="radio" name="tcModelo" id="tc36" value="36" checked>
+        <label for="tc36">
+          <svg viewBox="0 0 120 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="112" height="32"/><path d="M14 4l14 32M36 36l14-32M52 4l14 32M84 4l14 32M100 36l14-32" stroke-width="1.5"/></svg>
+          <b>36"</b><small>H600 · altura 1200 mm</small>
+        </label>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-tcl">
+      <div class="card-h"><span class="passo">2</span><h2 id="h-tcl">Comprimento</h2></div>
+      <div class="stepper">
+        <button type="button" class="btn-secondary" id="tcMenos" aria-label="Menos 6 metros">−</button>
+        <div class="inp"><input id="tcL" inputmode="decimal" value="54" aria-label="Comprimento em metros"><span class="un">m</span></div>
+        <button type="button" class="btn-secondary" id="tcMais" aria-label="Mais 6 metros">+</button>
+      </div>
+      <div class="chips" id="tcChips"></div>
+      <p class="dica" id="tcModulos"></p>
+    </section>
+
+    <section class="card" aria-labelledby="h-tcp">
+      <div class="card-h"><span class="passo">3</span><h2 id="h-tcp">Passadiço lateral</h2></div>
+      <div class="seg tres" role="radiogroup" aria-labelledby="h-tcp">
+        <input type="radio" name="tcPass" id="tcP0" value="0"><label for="tcP0"><b>Sem</b><small>só a estrutura</small></label>
+        <input type="radio" name="tcPass" id="tcP1" value="1" checked><label for="tcP1"><b>Um lado</b><small>unilateral</small></label>
+        <input type="radio" name="tcPass" id="tcP2" value="2"><label for="tcP2"><b>Dois lados</b><small>bilateral</small></label>
+      </div>
+      <p class="dica">Passadiço = <b>tela</b> de piso, <b>tubo</b> do guarda-corpo, <b>barra chata</b> e cantoneira.</p>
+    </section>
+
+    <section class="card">
+      <details class="precos" id="tcPrecosBox">
+        <summary><span class="passo">4</span>Preços de referência</summary>
+        <div class="campos" id="tcPrecos"></div>
+        <button type="button" class="btn-link" id="tcPrecosReset">Voltar aos preços da planilha</button>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="h-tci">
+      <div class="card-h"><span class="passo">5</span><h2 id="h-tci">Identificação</h2></div>
+      <div class="campos">
+        <div class="campo full"><label for="tcObra">Obra / transportador</label><input id="tcObra" placeholder="ex.: TC-05 britagem secundária"></div>
+        <div class="campo"><label for="tcNum">Lista nº</label><input id="tcNum" value="TRP-TC-001"></div>
+        <div class="campo"><label for="tcResp">Responsável</label><input id="tcResp" placeholder="seu nome"></div>
+        <div class="campo full"><label for="tcObs">Observações</label><textarea id="tcObs" placeholder="ex.: entregar na britagem; perfis em barras de 6 m"></textarea></div>
+      </div>
+      <button type="button" class="btn-secondary btn-full" id="tcCopiarTexto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Copiar lista em texto</button>
+    </section>
+  </div>
+
+  <section class="mesa" aria-label="Lista de materiais">
+    <div class="kpis" id="tcKpis"></div>
+    <div class="folha" id="tcFolha" style="max-width:860px;margin:0 auto"></div>
+    <div class="legenda-mesa"><span>Quantidades por módulo de 6 m conforme a planilha CALCULO TC'S.</span><span>Perfis em barras de 6 m, arredondado para cima.</span></div>
   </section>
 </main>
 
@@ -637,11 +748,278 @@ $('mic').addEventListener('click', () => {
   rec.start();
 });
 
+// ===================== MATERIAIS DA TC (planilha CALCULO TC'S) =====================
+const TC_MAT = {
+  c212: {mat: 'Cantoneira', med: '2" 1/2 x 1/4"', un: ['barra', 'barras'], preco: 380},
+  c112: {mat: 'Cantoneira', med: '1" 1/2 x 3/16"', un: ['barra', 'barras'], preco: 180},
+  bc:   {mat: 'Barra chata', med: '2" x 1/4"', un: ['barra', 'barras'], preco: 170},
+  tela: {mat: 'Tela expandida', med: '1/4" x 3000 x 1200', un: ['chapa', 'chapas'], preco: 600},
+  tubo: {mat: 'Tubo', med: '1" x 6 mm', un: ['barra', 'barras'], preco: 250}
+};
+// itens de UM módulo de 6 m; c = comprimento de cada peça (m) por modelo
+const TC_ITENS = [
+  {n: '8.1',  g: 'est', d: 'Cantoneira longitudinal', q: 4,  c: {24: 6, 36: 6},           m: 'c212'},
+  {n: '8.2',  g: 'est', d: 'Travessa horizontal reta (extremidade)', q: 4, c: {24: .753, 36: 1.073}, m: 'c112'},
+  {n: '8.3',  g: 'est', d: 'Travessa horizontal inclinada', q: 10, c: {24: 1.0215, 36: 1.382}, m: 'c112'},
+  {n: '8.4',  g: 'est', d: 'Travessa vertical reta (extremidade)', q: 4, c: {24: .473, 36: .473}, m: 'c112'},
+  {n: '8.5',  g: 'est', d: 'Travessa vertical inclinada', q: 26, c: {24: .77, 36: .77},   m: 'c112'},
+  {n: '10.1', g: 'cav', d: 'Cavalete de carga — cantoneira', q: 5, c: {24: 1.2, 36: 1.2}, m: 'c212'},
+  {n: '10.2', g: 'pas', d: 'Passadiço — barra chata', q: 5, c: {24: 2.4, 36: 2.4},        m: 'bc'},
+  {n: '13.1', g: 'pas', d: 'Passadiço — tela do piso', q: 2, c: {24: 3, 36: 3},           m: 'tela'},
+  {n: '13.2', g: 'pas', d: 'Passadiço — cantoneira', q: 3, c: {24: 4.2, 36: 4.2},         m: 'c212'},
+  {n: '13.3', g: 'pas', d: 'Passadiço — tubo do guarda-corpo', q: 2, c: {24: 6, 36: 6},   m: 'tubo'}
+];
+const TC_GRUPO = {est: 'treliça', cav: 'cavaletes', pas: 'passadiço'};
+// componentes: quantidade pelo comprimento L (m), como na planilha
+const TC_COMP = {
+  24: [
+    {id: 'rc', d: 'Rolete de carga', spec: '230 x 260 mm', preco: 70, q: L => L / 1.2 * 3, regra: '3 por cavalete'},
+    {id: 'cc', d: 'Cavalete de carga', spec: 'Base 880 mm', preco: 217, q: L => L / 1.2, regra: '1 a cada 1,2 m'},
+    {id: 'rr', d: 'Rolete de retorno', spec: '700 x 730 mm', preco: 130, q: L => L / 3, regra: '1 por cavalete'},
+    {id: 'cr', d: 'Cavalete de retorno', spec: 'Base 850 mm', preco: 164, q: L => L / 3, regra: '1 a cada 3 m'}
+  ],
+  36: [
+    {id: 'rc', d: 'Rolete de carga', spec: '315 x 345 x 100 x 20', preco: 82, q: L => L / 1.2 * 3, regra: '3 por cavalete'},
+    {id: 'cc', d: 'Cavalete de carga', spec: '35° cant. 2.1/2" x 1/4" x 1200 mm', preco: 306, q: L => L / 1.2, regra: '1 a cada 1,2 m'},
+    {id: 'rr', d: 'Rolete de retorno', spec: '1020 x 1050 x 100 x 20', preco: 184, q: L => L / 3, regra: '1 por cavalete'},
+    {id: 'cr', d: 'Cavalete de retorno', spec: 'Cant. 2" x 1/4" 1170 mm', preco: 210, q: L => L / 3, regra: '1 a cada 3 m'}
+  ]
+};
+const TC_KEY = 'tc-materiais-v1';
+const precoPadrao = () => {
+  const p = {}; Object.keys(TC_MAT).forEach(k => p[k] = TC_MAT[k].preco);
+  [24, 36].forEach(md => TC_COMP[md].forEach(c => p[md + c.id] = c.preco));
+  return p;
+};
+let tcPreco = precoPadrao();
+const up6 = x => Math.ceil(+x.toFixed(6)); // ARREDONDAR.PARA.CIMA sem erro de vírgula flutuante
+const brl = v => v.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+const nBR = v => v.toLocaleString('pt-BR', {maximumFractionDigits: 3});
+const tcModelo = () => +document.querySelector('input[name="tcModelo"]:checked').value;
+const tcLados = () => +document.querySelector('input[name="tcPass"]:checked').value;
+const LADOS_TXT = ['sem passadiço', 'passadiço em um lado', 'passadiço nos dois lados'];
+
+try{
+  const s = JSON.parse(localStorage.getItem(TC_KEY) || '{}');
+  ['tcL', 'tcObra', 'tcNum', 'tcResp', 'tcObs'].forEach(k => { if (s[k] != null) $(k).value = s[k]; });
+  if (s.modelo) $('tc' + s.modelo).checked = true;
+  if (s.lados != null) $('tcP' + s.lados).checked = true;
+  if (s.preco) Object.assign(tcPreco, s.preco);
+}catch(e){}
+
+function tcCalc(){
+  const md = tcModelo(), lados = tcLados();
+  const Lin = num($('tcL').value) || 0;
+  const mod = Math.max(1, Math.ceil(+(Lin / 6).toFixed(6)));
+  const L = mod * 6;
+  const acc = {}, uso = {}, det = [];
+  TC_ITENS.forEach(it => {
+    const mult = it.g === 'pas' ? lados : 1;
+    if (!mult) return;
+    const e = it.q * mult * it.c[md];
+    acc[it.m] = (acc[it.m] || 0) + e;
+    (uso[it.m] = uso[it.m] || new Set()).add(TC_GRUPO[it.g]);
+    det.push({...it, qt: it.q * mult, comp: it.c[md], e});
+  });
+  const perfis = Object.keys(TC_MAT).filter(k => acc[k]).map(k => {
+    const metros = up6(acc[k] * mod), qtd = up6(metros / 6), pu = tcPreco[k] || 0;
+    return {k, ...TC_MAT[k], porMod: acc[k], metros, qtd, pu, total: qtd * pu, aplic: [...uso[k]].join(', ')};
+  });
+  const comps = TC_COMP[md].map(c => { const qtd = up6(c.q(L)), pu = tcPreco[md + c.id] || 0; return {...c, qtd, pu, total: qtd * pu}; });
+  const total = [...perfis, ...comps].reduce((s, r) => s + r.total, 0);
+  return {md, lados, Lin, mod, L, perfis, comps, det, total, barras: perfis.filter(p => p.un[0] === 'barra').reduce((s, p) => s + p.qtd, 0)};
+}
+
+function tcPrecosUI(){
+  const md = tcModelo();
+  const campo = (id, rot) => `<div class="campo"><label for="pr_${id}">${esc(rot)}</label><div class="inp"><span class="rs">R$</span><input id="pr_${id}" data-pr="${id}" inputmode="decimal" value="${String(tcPreco[id]).replace('.', ',')}"></div></div>`;
+  $('tcPrecos').innerHTML = `<p class="sub">Perfis e chapas (por ${'barra/chapa'})</p>` +
+    Object.keys(TC_MAT).map(k => campo(k, `${TC_MAT[k].mat} ${TC_MAT[k].med}`)).join('') +
+    `<p class="sub">Componentes ${md}" (por peça)</p>` +
+    TC_COMP[md].map(c => campo(md + c.id, c.d)).join('');
+  $('tcPrecos').querySelectorAll('[data-pr]').forEach(i => i.addEventListener('input', () => { tcPreco[i.dataset.pr] = num(i.value) || 0; tcRender(); }));
+}
+
+function tcRender(){
+  const r = tcCalc();
+  try{ localStorage.setItem(TC_KEY, JSON.stringify({tcL: $('tcL').value, tcObra: $('tcObra').value, tcNum: $('tcNum').value, tcResp: $('tcResp').value, tcObs: $('tcObs').value, modelo: r.md, lados: r.lados, preco: tcPreco})); }catch(e){}
+
+  $('tcModulos').innerHTML = r.Lin > 0 && Math.abs(r.Lin - r.L) > 1e-6
+    ? `${nBR(r.Lin)} m não fecha módulo: arredondado para <b>${r.mod} módulos = ${r.L} m</b>.`
+    : `<b>${r.mod} ${r.mod > 1 ? 'módulos' : 'módulo'}</b> de 6 m.`;
+  $('tcChips').innerHTML = [6, 12, 18, 24, 36, 48, 54, 60].map(m => `<button type="button" class="chip${r.L === m && r.Lin === m ? ' on' : ''}" data-m="${m}">${m} m</button>`).join('');
+  $('tcKpis').innerHTML = `
+    <div class="kpi heroi"><span>Total estimado</span><b>${brl(r.total)}</b></div>
+    <div class="kpi"><span>Barras de perfil</span><b>${r.barras}<small>× 6 m</small></b></div>
+    <div class="kpi"><span>Custo por metro</span><b>${brl(r.total / r.L)}<small>/m</small></b></div>`;
+  if (TELA === 'tc') atualizarChip(r);
+
+  // ---- folha A4 (4 px = 1 mm) ----
+  const W = 840, H = 1188, X = 100, FW = 700;
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const titulo = `TRANSPORTADOR DE CORREIA TC H600 ${r.md}"`;
+  let y = 0, o = '';
+  const t = (x, yy, s, cls = 'td', anc = 'start') => `<text class="${cls}" x="${x}" y="${yy}" text-anchor="${anc}">${esc(s)}</text>`;
+  const linha = (y1) => `<line x1="${X}" y1="${y1}" x2="${X + FW}" y2="${y1}" class="tb"/>`;
+
+  o += t(X + 16, 84, 'LISTA DE MATERIAIS', 'h1') + t(X + 16, 110, titulo + (r.md === 36 ? ' — ALTURA 1200 MM' : ' — ALTURA 880 MM'), 'h2');
+  o += t(X + 16, 132, `${r.L} m · ${r.mod} módulo${r.mod > 1 ? 's' : ''} de 6 m · ${LADOS_TXT[r.lados]}${$('tcObra').value.trim() ? ' · ' + $('tcObra').value.trim() : ''}`, 'td');
+  o += `<line x1="${X}" y1="148" x2="${X + FW}" y2="148" stroke="#000" stroke-width="1.5"/>`;
+
+  // quadro-resumo
+  const kp = [['COMPRIMENTO', `${r.L} m`], ['BARRAS DE PERFIL (6 m)', String(r.barras)], ['TOTAL ESTIMADO', brl(r.total)]];
+  kp.forEach(([a, b], i) => {
+    const kx = X + 16 + i * 228;
+    o += `<rect x="${kx}" y="162" width="212" height="58" fill="${i === 2 ? '#0B1220' : '#F1F3F6'}"/>` +
+      `<text class="kl" x="${kx + 12}" y="181" ${i === 2 ? 'style="fill:#C9D4E5"' : ''}>${a}</text>` +
+      `<text class="kv" x="${kx + 12}" y="208" ${i === 2 ? 'style="fill:#fff"' : ''}>${esc(b)}</text>`;
+  });
+
+  // tabela genérica
+  const tabela = (y0, tit, cols, rows, rh) => {
+    let s = t(X + 16, y0, tit, 'th');
+    const tx = X + 16, tw = FW - 32;
+    let yy = y0 + 10;
+    s += `<rect x="${tx}" y="${yy}" width="${tw}" height="24" fill="#E8EAEE" class="tb"/>`;
+    let cx = tx;
+    cols.forEach(c => { s += t(c.a === 'end' ? cx + c.w - 8 : c.a === 'middle' ? cx + c.w / 2 : cx + 8, yy + 16, c.h, 'tl', c.a || 'start'); cx += c.w; });
+    yy += 24;
+    rows.forEach((row, ri) => {
+      s += `<rect x="${tx}" y="${yy}" width="${tw}" height="${rh}" fill="${ri % 2 ? '#FAFBFC' : '#fff'}" class="tb"/>`;
+      cx = tx;
+      row.forEach((cel, ci) => {
+        const c = cols[ci], ls = Array.isArray(cel) ? cel : [cel];
+        const y1 = yy + rh / 2 - (ls.length - 1) * 7 + 4.5;
+        ls.forEach((l, li) => { s += t(c.a === 'end' ? cx + c.w - 8 : c.a === 'middle' ? cx + c.w / 2 : cx + 8, y1 + li * 14, l, c.cls || 'td', c.a || 'start'); });
+        cx += c.w;
+      });
+      yy += rh;
+    });
+    cx = tx;
+    cols.slice(0, -1).forEach(c => { cx += c.w; s += `<line x1="${cx}" y1="${y0 + 10}" x2="${cx}" y2="${yy}" class="tb"/>`; });
+    s += `<rect x="${tx}" y="${y0 + 10}" width="${tw}" height="${yy - y0 - 10}" fill="none" stroke="#000" stroke-width="1.6"/>`;
+    return {s, fim: yy};
+  };
+
+  y = 250;
+  const T1 = tabela(y, 'PERFIS, CHAPAS E TUBOS', [
+    {h: 'Nº', w: 34, a: 'middle'}, {h: 'MATERIAL', w: 106, cls: 'td b'}, {h: 'MEDIDA', w: 118}, {h: 'APLICAÇÃO', w: 132},
+    {h: 'METROS', w: 62, a: 'end'}, {h: 'QUANTIDADE', w: 82, a: 'end', cls: 'td b'}, {h: 'UNIT.', w: 64, a: 'end'}, {h: 'TOTAL', w: 70, a: 'end'}
+  ], r.perfis.map((p, i) => [String(i + 1), p.mat, p.med, quebra(p.aplic, 19), `${p.metros} m`, `${p.qtd} ${p.un[p.qtd === 1 ? 0 : 1]}`, brl(p.pu).replace('R$', '').trim(), brl(p.total).replace('R$', '').trim()]), 34);
+  o += T1.s;
+  y = T1.fim + 40;
+  const T2 = tabela(y, 'COMPONENTES', [
+    {h: 'Nº', w: 34, a: 'middle'}, {h: 'COMPONENTE', w: 140, cls: 'td b'}, {h: 'ESPECIFICAÇÃO', w: 196}, {h: 'REGRA', w: 104},
+    {h: 'QTD', w: 60, a: 'end', cls: 'td b'}, {h: 'UNIT.', w: 64, a: 'end'}, {h: 'TOTAL', w: 70, a: 'end'}
+  ], r.comps.map((c, i) => [String(r.perfis.length + i + 1), c.d, c.spec, c.regra, `${c.qtd} pç`, brl(c.pu).replace('R$', '').trim(), brl(c.total).replace('R$', '').trim()]), 28);
+  o += T2.s;
+  y = T2.fim + 14;
+  o += `<rect x="${X + 16}" y="${y}" width="${FW - 32}" height="40" fill="#0B1220"/>` +
+    `<text class="tt" x="${X + 30}" y="${y + 26}">TOTAL GERAL ESTIMADO</text>` +
+    `<text class="tt" x="${X + FW - 30}" y="${y + 26}" text-anchor="end">${esc(brl(r.total))}</text>`;
+  y += 76;
+
+  // composição por módulo
+  const T3 = tabela(y, `COMPOSIÇÃO DE 1 MÓDULO DE 6 m (× ${r.mod})`, [
+    {h: 'ITEM', w: 46, a: 'middle'}, {h: 'PEÇA', w: 232}, {h: 'PERFIL', w: 178}, {h: 'QTD', w: 50, a: 'end'}, {h: 'COMP. (m)', w: 70, a: 'end'}, {h: 'METROS', w: 60, a: 'end'}
+  ], r.det.map(d => [d.n, d.d, `${TC_MAT[d.m].mat} ${TC_MAT[d.m].med}`, String(d.qt), nBR(d.comp), nBR(+d.e.toFixed(3))]), 21);
+  o += T3.s.replace(/class="td"/g, 'class="tdp"');
+  y = T3.fim + 30;
+
+  // notas
+  const notas = ['Perfis em barras comerciais de 6 m; metragem total arredondada para cima.',
+    'Preços de referência da planilha interna: confirmar com o fornecedor.'];
+  if ($('tcObs').value.trim()) notas.push($('tcObs').value.trim());
+  o += t(X + 16, y, 'NOTAS', 'th'); y += 20;
+  notas.forEach((n, i) => quebra(n, 92).forEach((l, j) => { if (y < 1060) o += t(X + 16 + (j ? 16 : 0), y, (j ? '' : `${i + 1}. `) + l, 'tdp'); y += 16; }));
+
+  // carimbo
+  const CY = 1068;
+  const cel = (x, yy, w, h, rot, val, cls = 'cv') => `<rect x="${x}" y="${yy}" width="${w}" height="${h}" fill="#fff" class="tb"/><text class="cr" x="${x + 6}" y="${yy + 13}">${rot}</text><text class="${cls}" x="${x + 7}" y="${yy + h - 9}">${esc(val)}</text>`;
+  o += cel(X, CY, 300, 40, 'EMPRESA', 'CONSTRUTORA TRIPOLONI LTDA.', 'cv b') + cel(X + 300, CY, 400, 40, 'TÍTULO', `LISTA DE MATERIAIS — TC H600 ${r.md}"`, 'cv b');
+  o += cel(X, CY + 40, 175, 40, 'LISTA Nº', $('tcNum').value.trim() || '—') + cel(X + 175, CY + 40, 175, 40, 'RESPONSÁVEL', $('tcResp').value.trim() || '—') +
+       cel(X + 350, CY + 40, 175, 40, 'DATA', hoje) + cel(X + 525, CY + 40, 175, 40, 'FORMATO', 'A4');
+  o += `<rect x="${X}" y="${CY}" width="${FW}" height="80" fill="none" stroke="#000" stroke-width="2.2"/>`;
+
+  $('tcFolha').innerHTML = `
+<svg id="folhaTC" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Lista de materiais da TC">
+  <defs><style>
+    text{font-family:Arial,Helvetica,sans-serif;fill:#000}
+    .h1{font-size:26px;font-weight:700;letter-spacing:.02em}
+    .h2{font-size:15px;font-weight:700}
+    .th{font-size:13px;font-weight:700;letter-spacing:.06em}
+    .tl{font-size:10px;font-weight:700;letter-spacing:.04em}
+    .td{font-size:12px}
+    .tdp{font-size:11px}
+    .b{font-weight:700}
+    .kl{font-size:9.5px;font-weight:700;letter-spacing:.06em;fill:#475569}
+    .kv{font-size:20px;font-weight:700}
+    .tt{font-size:15px;font-weight:700;fill:#fff;letter-spacing:.04em}
+    .tb{stroke:#000;stroke-width:.8}
+    .cr{font-size:9px;letter-spacing:.06em;fill:#333}
+    .cv{font-size:13px}
+  </style></defs>
+  <rect width="${W}" height="${H}" fill="#fff"/>
+  <rect x="${X}" y="40" width="${FW}" height="${H - 80}" fill="none" stroke="#000" stroke-width="2.4"/>
+  ${o}
+</svg>`;
+}
+
+function tcTexto(){
+  const r = tcCalc();
+  const obra = $('tcObra').value.trim();
+  const l = [`*LISTA DE MATERIAIS — TC H600 ${r.md}"*`, `${r.L} m (${r.mod} módulos de 6 m) · ${LADOS_TXT[r.lados]}${obra ? ' · ' + obra : ''}`, '', '*Perfis, chapas e tubos*'];
+  r.perfis.forEach(p => l.push(`• ${p.mat} ${p.med}: ${p.qtd} ${p.un[p.qtd === 1 ? 0 : 1]} (${p.metros} m)`));
+  l.push('', '*Componentes*');
+  r.comps.forEach(c => l.push(`• ${c.d} ${c.spec}: ${c.qtd} pç`));
+  l.push('', `Total estimado: ${brl(r.total)}`);
+  if ($('tcObs').value.trim()) l.push('', 'Obs.: ' + $('tcObs').value.trim());
+  l.push('', 'Construtora Tripoloni Ltda.');
+  return l.join('\n');
+}
+
+['tcL', 'tcObra', 'tcNum', 'tcResp', 'tcObs'].forEach(k => $(k).addEventListener('input', tcRender));
+document.querySelectorAll('input[name="tcModelo"]').forEach(i => i.addEventListener('change', () => { tcPrecosUI(); tcRender(); }));
+document.querySelectorAll('input[name="tcPass"]').forEach(i => i.addEventListener('change', tcRender));
+const passo6 = d => { const r = tcCalc(); $('tcL').value = Math.max(6, r.L + d * 6); tcRender(); };
+$('tcMenos').addEventListener('click', () => passo6(-1));
+$('tcMais').addEventListener('click', () => passo6(1));
+$('tcChips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b){ $('tcL').value = b.dataset.m; tcRender(); } });
+$('tcPrecosReset').addEventListener('click', () => { tcPreco = precoPadrao(); tcPrecosUI(); tcRender(); toast('Preços da planilha restaurados.'); });
+$('tcCopiarTexto').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText(tcTexto()); toast('Lista copiada. Cole no WhatsApp ou no e-mail.'); }
+  catch(e){ toast('Não deu para copiar aqui.'); }
+});
+
+// ===================== abas =====================
+let TELA = 'rolo';
+function atualizarChip(r){
+  if (TELA === 'tc'){ r = r || tcCalc(); $('chipEscala').textContent = `A4 · ${r.L} m · ${r.mod} MÓD`; }
+  else render();
+}
+function irPara(tela){
+  TELA = tela === 'tc' ? 'tc' : 'rolo';
+  document.querySelectorAll('main.layout').forEach(m => m.hidden = m.dataset.tela !== TELA);
+  document.querySelectorAll('.aba').forEach(a => a.setAttribute('aria-selected', String(a.dataset.tela === TELA)));
+  document.title = TELA === 'tc' ? 'Materiais da TC — Construtora Tripoloni Ltda.' : 'Desenho de Rolo — Construtora Tripoloni Ltda.';
+  if (TELA === 'tc') tcRender();
+  atualizarChip();
+}
+document.querySelectorAll('.aba').forEach(a => a.addEventListener('click', () => {
+  history.replaceState(null, '', a.dataset.tela === 'tc' ? '#tc' : '#rolo');
+  irPara(a.dataset.tela);
+  scrollTo({top: 0});
+}));
+window.addEventListener('hashchange', () => irPara(location.hash.slice(1)));
+tcPrecosUI();
+tcRender();
+irPara(location.hash.slice(1));
+
 // ===================== exportar =====================
 function gerarPng(){
   return new Promise((ok, erro) => {
     const fg = foco; foco = null; marcarFoco(); // destaque azul não vai para o fornecedor
-    const svg = $('prancha');
+    const svg = TELA === 'tc' ? $('folhaTC') : $('prancha');
     const w = +svg.getAttribute('width'), h = +svg.getAttribute('height');
     const xml = new XMLSerializer().serializeToString(svg);
     foco = fg; marcarFoco();
@@ -657,7 +1035,9 @@ function gerarPng(){
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
   });
 }
-const nomeArq = () => `${($('numero').value.trim() || 'rolo').replace(/[^\w-]+/g, '_')}_A${num($('A').value) ?? 'x'}_E${num($('E').value) ?? 'x'}.png`;
+const nomeArq = () => TELA === 'tc'
+  ? `${($('tcNum').value.trim() || 'lista-tc').replace(/[^\w-]+/g, '_')}_TC${tcModelo()}_${tcCalc().L}m.png`
+  : `${($('numero').value.trim() || 'rolo').replace(/[^\w-]+/g, '_')}_A${num($('A').value) ?? 'x'}_E${num($('E').value) ?? 'x'}.png`;
 
 const ACOES = {
   async baixar(){
@@ -679,7 +1059,7 @@ const ACOES = {
   },
   async enviar(){
     const b = await gerarPng(); const f = new File([b], nomeArq(), {type: 'image/png'});
-    if (navigator.canShare && navigator.canShare({files: [f]})){ try{ await navigator.share({files: [f], title: 'Desenho do rolo'}); }catch(e){} }
+    if (navigator.canShare && navigator.canShare({files: [f]})){ try{ await navigator.share({files: [f], title: TELA === 'tc' ? 'Lista de materiais da TC' : 'Desenho do rolo'}); }catch(e){} }
     else toast('Envio direto só no celular. Use Baixar ou Copiar.');
   }
 };
